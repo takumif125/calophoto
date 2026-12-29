@@ -207,6 +207,20 @@
           </div>
         </div>
 
+        <!-- 定番・作り置きワンタップ記録 -->
+        <div id="home-routines-card" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <span>⚡</span><span>いつもの定番・作り置き</span>
+            </h2>
+            <span class="text-[10px] font-medium text-slate-400">1タップで記録</span>
+          </div>
+          <div id="home-routines-list" class="flex flex-wrap gap-2"></div>
+          <p id="home-routines-empty" class="hidden text-[11px] text-slate-400 leading-relaxed">
+            記録画面の「⭐ 定番に保存する」をオンにすると、毎日の朝ごはんや作り置き昼食がここに並びます。
+          </p>
+        </div>
+
         <!-- 今日の食事タイムライン -->
         <div class="space-y-3" id="meal-timeline-container"></div>
       </section>
@@ -451,6 +465,8 @@
             <div id="drop-zone" class="relative border-2 border-dashed border-slate-200 hover:border-emerald-400 rounded-2xl bg-slate-50 p-4 text-center transition overflow-hidden">
               <input type="file" id="meal-camera-input" accept="image/*" capture="environment" class="hidden" />
               <input type="file" id="meal-photo-input" accept="image/*" class="hidden" />
+              <input type="file" id="meal-label-camera-input" accept="image/*" capture="environment" class="hidden" />
+              <input type="file" id="meal-label-photo-input" accept="image/*" class="hidden" />
 
               <div id="photo-placeholder" class="py-1 flex flex-col items-center">
                 <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-2">
@@ -477,11 +493,33 @@
                 </div>
               </div>
 
-              <div id="photo-preview-wrap" class="hidden relative">
-                <img id="photo-preview-img" src="" alt="食事写真プレビュー" class="w-full h-44 object-cover rounded-xl" />
-                <button type="button" id="btn-remove-photo" class="absolute top-2 right-2 bg-slate-900/75 text-white p-1.5 rounded-full hover:bg-slate-900 transition" aria-label="写真を削除">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+              <div id="photo-preview-wrap" class="hidden space-y-2">
+                <div class="relative">
+                  <img id="photo-preview-img" src="" alt="食事写真プレビュー" class="w-full h-44 object-cover rounded-xl" />
+                  <button type="button" id="btn-remove-photo" class="absolute top-2 right-2 bg-slate-900/75 text-white p-1.5 rounded-full hover:bg-slate-900 transition" aria-label="写真を削除">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </div>
+
+                <!-- 2枚目: 栄養成分表示ラベル等（AI送信専用・保存容量を節約） -->
+                <div id="label-photo-empty" class="flex items-center gap-2">
+                  <button type="button" id="btn-add-label-camera" class="flex-1 py-2 px-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-dashed border-emerald-300 text-emerald-700 text-[11px] font-bold flex items-center justify-center gap-1 transition">
+                    <span>＋</span><span>裏面ラベルを撮る</span>
+                  </button>
+                  <button type="button" id="btn-add-label-library" class="py-2 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-bold transition whitespace-nowrap">
+                    2枚目を選ぶ
+                  </button>
+                </div>
+                <div id="label-photo-preview-wrap" class="hidden relative flex items-center gap-2.5 bg-white border border-emerald-200 rounded-xl p-2 text-left">
+                  <img id="label-photo-img" src="" alt="栄養成分ラベルプレビュー" class="w-14 h-14 object-cover rounded-lg flex-shrink-0 border border-slate-100" />
+                  <div class="flex-1 min-w-0">
+                    <p class="text-[11px] font-bold text-emerald-700">2枚目を追加済み（ラベル等）</p>
+                    <p class="text-[10px] text-slate-500">AI解析で1枚目と一緒に読み取ります</p>
+                  </div>
+                  <button type="button" id="btn-remove-label-photo" class="p-1.5 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition" aria-label="2枚目を削除">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </div>
               </div>
 
               <!-- AI解析中オーバーレイ -->
@@ -504,13 +542,45 @@
             </div>
           </div>
 
+          <!-- 文字だけでAI計算（写真なしでもOK） -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="ai-text-input" class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                <span>⌨️</span> 文字だけでAI計算（写真なしでもOK）
+              </label>
+              <span class="text-[10px] text-slate-400">コンビニ名・量も入力可</span>
+            </div>
+            <div class="flex gap-2">
+              <input id="ai-text-input" type="text" placeholder="例：セブンのカフェラテLサイズと豚まん"
+                class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+              <button type="button" id="btn-analyze-text" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold whitespace-nowrap shadow-sm transition flex items-center gap-1.5">
+                <svg id="ai-text-spinner" class="hidden w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <span id="ai-text-btn-label">AI計算</span>
+              </button>
+            </div>
+          </div>
+
           <!-- AIアドバイス枠 -->
           <div id="ai-advice-box" class="hidden bg-emerald-50 border border-emerald-100 rounded-2xl p-3 flex items-start gap-2.5">
             <span class="text-base leading-none mt-0.5">✨</span>
-            <div class="flex-1">
+            <div class="flex-1 min-w-0">
               <p class="text-[10px] font-bold text-emerald-700 mb-0.5">AIひとことメモ</p>
               <p id="ai-advice-text" class="text-xs text-emerald-900 leading-relaxed"></p>
             </div>
+          </div>
+
+          <!-- 過去の記録から自動候補（手間ゼロ再利用） -->
+          <div id="past-match-banner" class="hidden bg-sky-50 border border-sky-200/80 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+            <div class="flex-1 min-w-0">
+              <p class="text-[10px] font-bold text-sky-700">過去の記録から発見</p>
+              <p id="past-match-text" class="text-xs font-bold text-slate-800 truncate"></p>
+            </div>
+            <button type="button" id="btn-apply-past-match" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-[11px] font-bold whitespace-nowrap shadow-sm transition">
+              反映する
+            </button>
           </div>
 
           <!-- 日付＆区分 -->
@@ -534,7 +604,12 @@
 
           <!-- 料理名 -->
           <div>
-            <label for="meal-name" class="block text-xs font-bold text-slate-700 mb-1">料理名・メニュー内容 <span class="text-rose-500">*</span></label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="meal-name" class="block text-xs font-bold text-slate-700">料理名・メニュー内容 <span class="text-rose-500">*</span></label>
+              <button type="button" id="btn-search-official" class="text-[10px] font-bold text-sky-600 hover:text-sky-700 hover:underline flex items-center gap-0.5 whitespace-nowrap">
+                <span>🔍</span><span>公式数値を検索</span>
+              </button>
+            </div>
             <input id="meal-name" type="text" required placeholder="例：鶏むね肉のグリル定食（ご飯少なめ）"
               class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
           </div>
@@ -578,6 +653,18 @@
               class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition resize-none"></textarea>
           </div>
 
+          <!-- 定番・作り置きショートカット -->
+          <div class="bg-amber-50/70 border border-amber-200/70 rounded-2xl p-3 space-y-2">
+            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+              <input id="meal-save-routine" type="checkbox" class="w-4 h-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400" />
+              <span class="text-xs font-bold text-slate-800">⭐ 定番に保存（ホームから1タップ記録）</span>
+            </label>
+            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+              <input id="meal-copy-weekdays" type="checkbox" class="w-4 h-4 rounded border-amber-300 text-emerald-600 focus:ring-emerald-500" />
+              <span class="text-xs font-medium text-slate-700">📅 この週の平日（月〜金）にもまとめて入れる</span>
+            </label>
+          </div>
+
           <!-- アクションボタン -->
           <div class="flex gap-2 pt-2">
             <button type="button" id="btn-delete-meal" class="hidden px-4 py-3 rounded-2xl border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-50 active:scale-95 transition">
@@ -601,7 +688,8 @@
       const STORAGE_KEYS = {
         meals: 'calophoto_meals_v1',
         goals: 'calophoto_goals_v1',
-        apiKey: 'calophoto_gemini_api_key_v1'
+        apiKey: 'calophoto_gemini_api_key_v1',
+        routines: 'calophoto_routines_v1'
       };
 
       const DEFAULT_GOALS = {
@@ -623,11 +711,14 @@
 
       // アプリ状態
       let meals = [];
+      let routines = [];
       let goals = { ...DEFAULT_GOALS };
       let currentDate = formatDate(new Date());
       let currentTab = 'home';
       let historyMode = 'grid';
       let currentPhotoDataUrl = '';
+      let currentLabelPhotoDataUrl = '';
+      let currentPastMatch = null;
       let currentAdvice = '';
 
       // DOMヘルパー
@@ -697,6 +788,85 @@
         } catch {
           goals = { ...DEFAULT_GOALS };
         }
+        try {
+          const savedRoutines = localStorage.getItem(STORAGE_KEYS.routines);
+          routines = savedRoutines ? JSON.parse(savedRoutines) : [];
+          if (!Array.isArray(routines)) routines = [];
+        } catch {
+          routines = [];
+        }
+      }
+
+      function saveRoutines() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.routines, JSON.stringify(routines));
+          return true;
+        } catch {
+          showToast('定番メニューの保存に失敗しました。', true);
+          return false;
+        }
+      }
+
+      function upsertRoutineFromMeal(entry) {
+        const key = normalizeMealKey(entry.name);
+        const routine = {
+          id: `r_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          category: entry.category,
+          name: entry.name,
+          calories: Number(entry.calories) || 0,
+          p: Number(entry.p) || 0,
+          f: Number(entry.f) || 0,
+          c: Number(entry.c) || 0,
+          memo: entry.memo || '',
+          photo: '' // 容量節約のため定番プリセットは写真なし
+        };
+        const idx = routines.findIndex((r) => r.category === entry.category && normalizeMealKey(r.name) === key);
+        if (idx >= 0) {
+          routine.id = routines[idx].id;
+          routines[idx] = routine;
+        } else {
+          routines.unshift(routine);
+        }
+        saveRoutines();
+      }
+
+      function getWeekdaysOfDate(dateStr) {
+        const base = parseDateStr(dateStr);
+        const dow = base.getDay(); // 0=Sun..6=Sat
+        const diffToMon = dow === 0 ? -6 : 1 - dow;
+        const mon = new Date(base);
+        mon.setDate(base.getDate() + diffToMon);
+        const days = [];
+        for (let i = 0; i < 5; i++) {
+          const d = new Date(mon);
+          d.setDate(mon.getDate() + i);
+          days.push(formatDate(d));
+        }
+        return days;
+      }
+
+      function quickAddMealEntry(template, labelMsg) {
+        const entry = {
+          id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          date: currentDate,
+          category: template.category,
+          name: template.name,
+          calories: Number(template.calories) || 0,
+          p: Number(template.p) || 0,
+          f: Number(template.f) || 0,
+          c: Number(template.c) || 0,
+          memo: template.memo || '',
+          photo: '',
+          advice: '定番・履歴から1タップ記録',
+          createdAt: new Date().toISOString()
+        };
+        meals.push(entry);
+        if (saveMeals()) {
+          showToast(labelMsg || `「${entry.name}」を記録しました`);
+          renderHome();
+        } else {
+          meals.pop();
+        }
       }
 
       function saveMeals() {
@@ -724,7 +894,7 @@
       }
 
       // 画像圧縮（スマホ写真をlocalStorageに収まりやすくリサイズ）
-      function compressImage(file, maxWidth = 800, quality = 0.68) {
+      function compressImage(file, maxWidth = 960, quality = 0.72) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
@@ -750,87 +920,193 @@
         });
       }
 
-      // Gemini APIで写真解析（APIキー設定時のみ動作）
-      async function analyzePhotoWithAI(dataUrl) {
+      // 共通: Gemini API呼び出し（最新無料枠モデルを順にフォールバック）
+      async function callGeminiNutrition(parts) {
         const apiKey = getApiKey();
         if (!apiKey) {
+          throw new Error('設定画面でGemini APIキーを登録してください');
+        }
+        const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+        let lastError = '';
+
+        for (const model of models) {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: {
+                response_mime_type: 'application/json'
+              }
+            })
+          });
+
+          if (res.ok) {
+            const json = await res.json();
+            const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const cleaned = text.replace(/```json\s*|```/g, '').trim();
+            return JSON.parse(cleaned);
+          }
+
+          let errMsg = '';
+          try {
+            const errJson = await res.json();
+            errMsg = errJson?.error?.message || '';
+          } catch {}
+          lastError = `${model}: ${res.status}${errMsg ? ' ' + errMsg.slice(0, 60) : ''}`;
+
+          if (res.status === 401 || res.status === 403) {
+            break;
+          }
+        }
+        throw new Error(lastError || '解析結果を取得できませんでした');
+      }
+
+      function normalizeMealKey(str) {
+        return String(str || '')
+          .toLowerCase()
+          .replace(/[\s\u3000・、。,.()（）「」『』\[\]【】]/g, '');
+      }
+
+      // 過去の食事履歴から類似の記録を探す（登録の手間なしで自動辞書化）
+      function findMatchingPastMeal(name) {
+        const key = normalizeMealKey(name);
+        if (key.length < 3) return null;
+        const editId = $('edit-meal-id').value;
+        const sorted = [...meals]
+          .filter((m) => m.id !== editId && m.name && Number(m.calories) > 0)
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+        let match = sorted.find((m) => normalizeMealKey(m.name) === key);
+        if (!match) {
+          match = sorted.find((m) => {
+            const mk = normalizeMealKey(m.name);
+            return mk.length >= 3 && (mk.includes(key) || key.includes(mk));
+          });
+        }
+        return match || null;
+      }
+
+      function refreshPastMatchBanner(name) {
+        const match = findMatchingPastMeal(name);
+        currentPastMatch = match;
+        const banner = $('past-match-banner');
+        if (!banner) return;
+        if (match) {
+          $('past-match-text').textContent = `${match.name}（${Math.round(Number(match.calories) || 0)} kcal / P${match.p ?? 0} F${match.f ?? 0} C${match.c ?? 0}）`;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      function applyNutritionResult(parsed) {
+        if (parsed.name) $('meal-name').value = parsed.name;
+        if (Number.isFinite(Number(parsed.calories))) $('meal-calories').value = Math.round(Number(parsed.calories));
+        if (Number.isFinite(Number(parsed.p))) $('meal-p').value = Math.round(Number(parsed.p) * 10) / 10;
+        if (Number.isFinite(Number(parsed.f))) $('meal-f').value = Math.round(Number(parsed.f) * 10) / 10;
+        if (Number.isFinite(Number(parsed.c))) $('meal-c').value = Math.round(Number(parsed.c) * 10) / 10;
+        if (parsed.advice) {
+          currentAdvice = parsed.advice;
+          $('ai-advice-text').textContent = parsed.advice;
+          $('ai-advice-box').classList.remove('hidden');
+        }
+        refreshPastMatchBanner($('meal-name').value);
+      }
+
+      // Gemini APIで写真解析（1枚または表＋裏面ラベルの2枚まとめ送信に対応）
+      async function analyzePhotoWithAI(dataUrl) {
+        if (!getApiKey()) {
           showToast('写真を追加しました（AI推定は設定画面でAPIキー登録後に使えます）');
           return;
         }
-        const base64Data = dataUrl.split(',')[1];
-        if (!base64Data) return;
+        const primary = dataUrl || currentPhotoDataUrl;
+        const base64Primary = primary ? primary.split(',')[1] : '';
+        const base64Label = currentLabelPhotoDataUrl ? currentLabelPhotoDataUrl.split(',')[1] : '';
+        if (!base64Primary && !base64Label) return;
 
-        // 2026年12月時点の新規プロジェクト無料枠対応モデル（順にフォールバック）
-        const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+        const memoText = $('ai-text-input').value.trim();
         const prompt = [
-          'この食事の写真を見て、一般的な1人前の料理名・総カロリー(kcal)・タンパク質P(g)・脂質F(g)・炭水化物C(g)・短いひとことアドバイス(40文字以内)を推定してください。',
-          '必ず次のJSON形式のみで返してください: {"name":"料理名","calories":500,"p":25,"f":15,"c":60,"advice":"アドバイス"}'
-        ].join('\n');
+          'あなたは日本の食品・栄養成分に詳しい管理栄養士アシスタントです。写真（最大2枚：料理・商品表面と裏面ラベル）と補足情報から以下を正確に算出してください。',
+          '【最重要ルール】',
+          '1. いずれかの写真に「栄養成分表示（エネルギー・たんぱく質・脂質・炭水化物）」の文字が読める場合は、推測せずその数値を最優先で正確に転記してください（100gあたり表記の場合は内容量に換算）。',
+          '2. お菓子・スナック・飲料・コンビニ商品などの市販パッケージ品は、日本国内の標準的な「1カップ／1袋／1本／1個」の内容量を基準に控えめ・現実的に推定し、過大推定しないでください（例：地域限定の箱入り菓子なら補足がない限り1袋／1個を基準にする）。',
+          '3. 通常の食事・外食は日本の一般的な1人前サイズで推定してください。',
+          '4. 補足情報に量や数値が書かれている場合は、補足情報を最優先してください。',
+          '5. advice（50文字以内）には、計算の前提にした量（例：「1袋(約52g)想定」や「ラベル表示を読み取り」）を必ず含めてください。',
+          base64Label ? '※2枚目の写真は栄養成分表示ラベル等の補足写真です。必ず優先的に読み取ってください。' : '',
+          memoText ? `補足情報: ${memoText}` : '',
+          '必ず次のJSON形式のみで返してください: {"name":"料理名・商品名","calories":500,"p":25,"f":15,"c":60,"advice":"前提の量と短いメモ"}'
+        ].filter(Boolean).join('\n');
+
+        const parts = [{ text: prompt }];
+        if (base64Primary) parts.push({ inline_data: { mime_type: 'image/jpeg', data: base64Primary } });
+        if (base64Label) parts.push({ inline_data: { mime_type: 'image/jpeg', data: base64Label } });
 
         $('ai-analyzing-overlay').classList.remove('hidden');
         try {
-          let parsed = null;
-          let lastError = '';
-
-          for (const model of models) {
-            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-            const res = await fetch(endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{
-                  parts: [
-                    { text: prompt },
-                    { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
-                  ]
-                }],
-                generationConfig: {
-                  response_mime_type: 'application/json'
-                }
-              })
-            });
-
-            if (res.ok) {
-              const json = await res.json();
-              const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-              const cleaned = text.replace(/```json\s*|```/g, '').trim();
-              parsed = JSON.parse(cleaned);
-              break;
-            }
-
-            let errMsg = '';
-            try {
-              const errJson = await res.json();
-              errMsg = errJson?.error?.message || '';
-            } catch {}
-            lastError = `${model}: ${res.status}${errMsg ? ' ' + errMsg.slice(0, 60) : ''}`;
-
-            // 認証エラー(401/403)はモデルを変えても直らないので即終了
-            if (res.status === 401 || res.status === 403) {
-              break;
-            }
-          }
-
-          if (!parsed) {
-            throw new Error(lastError || '解析結果を取得できませんでした');
-          }
-
-          if (parsed.name) $('meal-name').value = parsed.name;
-          if (Number.isFinite(Number(parsed.calories))) $('meal-calories').value = Math.round(Number(parsed.calories));
-          if (Number.isFinite(Number(parsed.p))) $('meal-p').value = Math.round(Number(parsed.p) * 10) / 10;
-          if (Number.isFinite(Number(parsed.f))) $('meal-f').value = Math.round(Number(parsed.f) * 10) / 10;
-          if (Number.isFinite(Number(parsed.c))) $('meal-c').value = Math.round(Number(parsed.c) * 10) / 10;
-          if (parsed.advice) {
-            currentAdvice = parsed.advice;
-            $('ai-advice-text').textContent = parsed.advice;
-            $('ai-advice-box').classList.remove('hidden');
-          }
-          showToast('AIで栄養素を推定しました');
+          const parsed = await callGeminiNutrition(parts);
+          applyNutritionResult(parsed);
+          showToast(base64Label ? '2枚の写真から栄養素を推定しました' : 'AIで栄養素を推定しました');
         } catch (err) {
           const detail = err?.message ? ` (${err.message})` : '';
           showToast(`AI解析に失敗しました${detail}`, true);
         } finally {
           $('ai-analyzing-overlay').classList.add('hidden');
+        }
+      }
+
+      // Gemini APIでテキストから栄養素を推定（写真なしOK）
+      async function analyzeTextWithAI() {
+        const text = $('ai-text-input').value.trim();
+        if (!text) {
+          showToast('食事内容を入力してください（例：セブンのカフェラテLと豚まん）', true);
+          $('ai-text-input').focus();
+          return;
+        }
+        if (!getApiKey()) {
+          showToast('設定画面でGemini APIキーを登録するとAI計算が使えます', true);
+          return;
+        }
+
+        const btn = $('btn-analyze-text');
+        const spinner = $('ai-text-spinner');
+        const label = $('ai-text-btn-label');
+        btn.disabled = true;
+        spinner.classList.remove('hidden');
+        label.textContent = '計算中';
+
+        try {
+          const prompt = [
+            'あなたは日本の食品・栄養成分に詳しい管理栄養士アシスタントです。次の食事内容から合計の栄養成分を算出してください。',
+            '【ルール】',
+            '1. 入力文に具体的な数値（例：258kcal）が書かれている場合はその数値を最優先してください。',
+            '2. コンビニ商品・飲料・市販のお菓子・チェーン店は日本国内の公式な標準値に近い現実的な数値で推定し、過大推定しないでください。',
+            '3. 「1袋」「Lサイズ」「半分」などの量指定を正確に反映してください。',
+            '4. advice（50文字以内）には、計算の前提にした量・サイズを必ず書いてください。',
+            `食事内容: ${text}`,
+            '必ず次のJSON形式のみで返してください: {"name":"料理名・商品名","calories":500,"p":25,"f":15,"c":60,"advice":"前提の量と短いメモ"}'
+          ].join('\n');
+
+          const parts = [{ text: prompt }];
+          if (currentPhotoDataUrl && currentPhotoDataUrl.includes(',')) {
+            parts.push({ inline_data: { mime_type: 'image/jpeg', data: currentPhotoDataUrl.split(',')[1] } });
+          }
+          if (currentLabelPhotoDataUrl && currentLabelPhotoDataUrl.includes(',')) {
+            parts.push({ inline_data: { mime_type: 'image/jpeg', data: currentLabelPhotoDataUrl.split(',')[1] } });
+          }
+
+          const parsed = await callGeminiNutrition(parts);
+          applyNutritionResult(parsed);
+          showToast('文字情報から栄養素を推定しました');
+        } catch (err) {
+          const detail = err?.message ? ` (${err.message})` : '';
+          showToast(`AI計算に失敗しました${detail}`, true);
+        } finally {
+          btn.disabled = false;
+          spinner.classList.add('hidden');
+          label.textContent = 'AI計算';
         }
       }
 
@@ -887,6 +1163,86 @@
         $('val-c').textContent = totalC;
         $('goal-c').textContent = goals.c;
         $('bar-c').style.width = `${goals.c > 0 ? Math.min(100, (totalC / goals.c) * 100) : 0}%`;
+
+        // 定番・作り置きワンタップ欄
+        const rList = $('home-routines-list');
+        const rEmpty = $('home-routines-empty');
+        if (rList && rEmpty) {
+          const chipsHtml = [];
+
+          // 登録済みの定番メニュー
+          routines.forEach((r) => {
+            const cat = CATEGORIES.find((c) => c.key === r.category) || CATEGORIES[0];
+            chipsHtml.push(`
+              <div class="inline-flex items-center rounded-2xl bg-emerald-50 border border-emerald-200/80 overflow-hidden shadow-sm">
+                <button type="button" data-quick-routine="${escapeHtml(r.id)}" class="px-3 py-2 text-left flex items-center gap-1.5 hover:bg-emerald-100 active:scale-[0.98] transition">
+                  <span class="text-xs">${cat.icon}</span>
+                  <span class="text-xs font-bold text-slate-800 max-w-[140px] truncate">${escapeHtml(r.name)}</span>
+                  <span class="text-[10px] font-bold text-emerald-700">${Math.round(Number(r.calories) || 0)}</span>
+                </button>
+                <button type="button" data-remove-routine="${escapeHtml(r.id)}" class="px-2 py-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition border-l border-emerald-200/60" aria-label="定番から外す">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+            `);
+          });
+
+          // 昨日と同じ朝食・昼食を1タップコピー（今日まだ未記録の区分のみ）
+          const prevDateObj = parseDateStr(currentDate);
+          prevDateObj.setDate(prevDateObj.getDate() - 1);
+          const prevDateStr = formatDate(prevDateObj);
+          ['breakfast', 'lunch'].forEach((catKey) => {
+            const hasToday = dayMeals.some((m) => m.category === catKey);
+            if (hasToday) return;
+            const prevMeal = [...meals]
+              .filter((m) => m.date === prevDateStr && m.category === catKey && m.name)
+              .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))[0];
+            if (!prevMeal) return;
+            const dupRoutine = routines.some((r) => r.category === catKey && normalizeMealKey(r.name) === normalizeMealKey(prevMeal.name));
+            if (dupRoutine) return;
+            const cat = CATEGORIES.find((c) => c.key === catKey);
+            chipsHtml.push(`
+              <button type="button" data-copy-meal-id="${escapeHtml(prevMeal.id)}" class="px-3 py-2 rounded-2xl bg-sky-50 border border-sky-200/80 hover:bg-sky-100 active:scale-[0.98] flex items-center gap-1.5 transition">
+                <span class="text-xs">${cat.icon}</span>
+                <span class="text-[11px] font-bold text-sky-700">昨日と同じ:</span>
+                <span class="text-xs font-bold text-slate-800 max-w-[115px] truncate">${escapeHtml(prevMeal.name)}</span>
+              </button>
+            `);
+          });
+
+          if (chipsHtml.length > 0) {
+            rList.innerHTML = chipsHtml.join('');
+            rList.classList.remove('hidden');
+            rEmpty.classList.add('hidden');
+
+            rList.querySelectorAll('[data-quick-routine]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const r = routines.find((x) => x.id === btn.dataset.quickRoutine);
+                if (r) quickAddMealEntry(r, `定番「${r.name}」を記録しました`);
+              });
+            });
+            rList.querySelectorAll('[data-remove-routine]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const id = btn.dataset.removeRoutine;
+                const target = routines.find((x) => x.id === id);
+                routines = routines.filter((x) => x.id !== id);
+                saveRoutines();
+                showToast(target ? `「${target.name}」を定番から外しました` : '定番から外しました');
+                renderHome();
+              });
+            });
+            rList.querySelectorAll('[data-copy-meal-id]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const m = meals.find((x) => x.id === btn.dataset.copyMealId);
+                if (m) quickAddMealEntry(m, `昨日と同じ「${m.name}」を記録しました`);
+              });
+            });
+          } else {
+            rList.innerHTML = '';
+            rList.classList.add('hidden');
+            rEmpty.classList.remove('hidden');
+          }
+        }
 
         // 食事タイムライン
         const container = $('meal-timeline-container');
@@ -1102,6 +1458,19 @@
       }
 
       // モーダル操作
+      function setLabelPhotoPreview(dataUrl) {
+        currentLabelPhotoDataUrl = dataUrl || '';
+        if (currentLabelPhotoDataUrl) {
+          $('label-photo-img').src = currentLabelPhotoDataUrl;
+          $('label-photo-empty').classList.add('hidden');
+          $('label-photo-preview-wrap').classList.remove('hidden');
+        } else {
+          $('label-photo-img').src = '';
+          $('label-photo-empty').classList.remove('hidden');
+          $('label-photo-preview-wrap').classList.add('hidden');
+        }
+      }
+
       function setPhotoPreview(dataUrl) {
         currentPhotoDataUrl = dataUrl || '';
         if (currentPhotoDataUrl) {
@@ -1114,14 +1483,21 @@
           $('photo-placeholder').classList.remove('hidden');
           $('photo-preview-wrap').classList.add('hidden');
           $('ai-action-row').classList.add('hidden');
+          setLabelPhotoPreview('');
         }
       }
 
       function openModal(editId = null, defaultCategory = 'lunch') {
         currentAdvice = '';
+        $('ai-text-input').value = '';
         $('ai-advice-box').classList.add('hidden');
+        $('past-match-banner').classList.add('hidden');
+        currentPastMatch = null;
         $('meal-camera-input').value = '';
         $('meal-photo-input').value = '';
+        $('meal-label-camera-input').value = '';
+        $('meal-label-photo-input').value = '';
+        setLabelPhotoPreview('');
         $('photo-hint-text').textContent = getApiKey()
           ? '写真を選ぶとAIがカロリー・PFCを自動推定'
           : '写真を撮るかアルバムから選択';
@@ -1145,6 +1521,9 @@
             $('ai-advice-text').textContent = meal.advice;
             $('ai-advice-box').classList.remove('hidden');
           }
+          const isInRoutine = routines.some((r) => r.category === meal.category && normalizeMealKey(r.name) === normalizeMealKey(meal.name));
+          $('meal-save-routine').checked = isInRoutine;
+          $('meal-copy-weekdays').checked = false;
           $('btn-delete-meal').classList.remove('hidden');
         } else {
           $('modal-title').textContent = '食事を記録';
@@ -1158,7 +1537,9 @@
           $('meal-c').value = '';
           $('meal-memo').value = '';
           setPhotoPreview('');
-          $('btn-delete-meal').classList.add('hidden');
+          $('meal-save-routine').checked = false;
+        $('meal-copy-weekdays').checked = false;
+        $('btn-delete-meal').classList.add('hidden');
         }
 
         const modal = $('meal-modal');
@@ -1181,6 +1562,21 @@
             await analyzePhotoWithAI(compressed);
           } else {
             showToast('写真をセットしました');
+          }
+        } catch (err) {
+          showToast(err.message || '写真の読み込みに失敗しました', true);
+        }
+      }
+
+      async function handleLabelFileSelected(file) {
+        if (!file) return;
+        try {
+          const compressed = await compressImage(file);
+          setLabelPhotoPreview(compressed);
+          if (getApiKey()) {
+            await analyzePhotoWithAI(currentPhotoDataUrl);
+          } else {
+            showToast('2枚目のラベル写真を追加しました');
           }
         } catch (err) {
           showToast(err.message || '写真の読み込みに失敗しました', true);
@@ -1245,6 +1641,33 @@
         $('meal-camera-input').addEventListener('change', (e) => handleFileSelected(e.target.files[0]));
         $('meal-photo-input').addEventListener('change', (e) => handleFileSelected(e.target.files[0]));
         $('btn-remove-photo').addEventListener('click', () => setPhotoPreview(''));
+        $('btn-add-label-camera').addEventListener('click', () => $('meal-label-camera-input').click());
+        $('btn-add-label-library').addEventListener('click', () => $('meal-label-photo-input').click());
+        $('meal-label-camera-input').addEventListener('change', (e) => handleLabelFileSelected(e.target.files[0]));
+        $('meal-label-photo-input').addEventListener('change', (e) => handleLabelFileSelected(e.target.files[0]));
+        $('btn-remove-label-photo').addEventListener('click', () => setLabelPhotoPreview(''));
+        $('btn-apply-past-match').addEventListener('click', () => {
+          if (!currentPastMatch) return;
+          $('meal-calories').value = Math.round(Number(currentPastMatch.calories) || 0);
+          $('meal-p').value = currentPastMatch.p ?? 0;
+          $('meal-f').value = currentPastMatch.f ?? 0;
+          $('meal-c').value = currentPastMatch.c ?? 0;
+          currentAdvice = `過去の記録「${currentPastMatch.name}」の数値を反映しました`;
+          $('ai-advice-text').textContent = currentAdvice;
+          $('ai-advice-box').classList.remove('hidden');
+          $('past-match-banner').classList.add('hidden');
+          showToast('過去の記録の数値を反映しました');
+        });
+        $('meal-name').addEventListener('input', (e) => refreshPastMatchBanner(e.target.value));
+        $('btn-search-official').addEventListener('click', () => {
+          const queryBase = $('meal-name').value.trim() || $('ai-text-input').value.trim();
+          if (!queryBase) {
+            showToast('先に料理名・商品名を入力するか、AI解析してください', true);
+            return;
+          }
+          const url = `https://www.google.com/search?q=${encodeURIComponent(queryBase + ' 栄養成分 カロリー')}`;
+          window.open(url, '_blank', 'noopener,noreferrer');
+        });
         $('btn-retry-ai').addEventListener('click', () => {
           if (!currentPhotoDataUrl) return;
           if (!getApiKey()) {
@@ -1252,6 +1675,15 @@
             return;
           }
           analyzePhotoWithAI(currentPhotoDataUrl);
+        });
+
+        // 文字だけでAI計算（ボタン＆Enterキー）
+        $('btn-analyze-text').addEventListener('click', analyzeTextWithAI);
+        $('ai-text-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            analyzeTextWithAI();
+          }
         });
 
         // 食事フォーム内のPFC→カロリー自動計算
@@ -1289,10 +1721,43 @@
             meals.push(entry);
           }
 
+          const wantRoutine = $('meal-save-routine').checked;
+          const wantWeekdays = $('meal-copy-weekdays').checked;
+          let addedWeekdays = 0;
+
+          if (wantWeekdays) {
+            const weekdays = getWeekdaysOfDate(entry.date);
+            weekdays.forEach((wd) => {
+              if (wd === entry.date) return;
+              const dup = meals.some((m) => m.date === wd && m.category === entry.category && normalizeMealKey(m.name) === normalizeMealKey(entry.name));
+              if (!dup) {
+                meals.push({
+                  ...entry,
+                  id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                  date: wd,
+                  photo: '', // 容量節約
+                  createdAt: new Date().toISOString()
+                });
+                addedWeekdays++;
+              }
+            });
+          }
+
           if (saveMeals()) {
+            if (wantRoutine) {
+              upsertRoutineFromMeal(entry);
+            }
             currentDate = entry.date;
             closeModal();
-            showToast(editId ? '食事を更新しました' : '食事を記録しました');
+            let msg = editId ? '食事を更新しました' : '食事を記録しました';
+            if (wantRoutine && addedWeekdays > 0) {
+              msg = `定番保存＋平日あと${addedWeekdays}日分を登録しました`;
+            } else if (wantRoutine) {
+              msg = '食事を保存して定番にも登録しました';
+            } else if (addedWeekdays > 0) {
+              msg = `平日あと${addedWeekdays}日分にもコピーしました`;
+            }
+            showToast(msg);
             if (currentTab === 'home') renderHome();
             if (currentTab === 'history') renderHistory();
             if (currentTab === 'settings') renderSettings();
@@ -1404,7 +1869,9 @@
         $('btn-clear-all').addEventListener('click', () => {
           if (!confirm('保存されているすべての食事記録を削除します。よろしいですか？')) return;
           meals = [];
+          routines = [];
           saveMeals();
+          saveRoutines();
           renderSettings();
           showToast('すべての食事記録を削除しました');
         });
