@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="カロフォト" />
+  <meta name="theme-color" content="#10b981" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2310b981'/%3E%3Cg transform='translate(40 44)' fill='none' stroke='%23ffffff' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M62 8H38L26 24H12A12 12 0 0 0 0 36v48a12 12 0 0 0 12 12h76a12 12 0 0 0 12-12V36a12 12 0 0 0-12-12H74L62 8z'/%3E%3Ccircle cx='50' cy='58' r='17'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2310b981'/%3E%3Cg transform='translate(40 44)' fill='none' stroke='%23ffffff' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M62 8H38L26 24H12A12 12 0 0 0 0 36v48a12 12 0 0 0 12 12h76a12 12 0 0 0 12-12V36a12 12 0 0 0-12-12H74L62 8z'/%3E%3Ccircle cx='50' cy='58' r='17'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E3%82%AB%E3%83%AD%E3%83%95%E3%82%A9%E3%83%88%22%2C%22short_name%22%3A%22%E3%82%AB%E3%83%AD%E3%83%95%E3%82%A9%E3%83%88%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%2310b981%22%2C%22start_url%22%3A%22.%22%7D" />
+  <title>カロフォト | 写真で食事管理</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            emerald: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    }
+    /* iOS Safariの入力時自動ズーム防止 */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .donut-ring {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+    .progress-fill {
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    /* 上部・下部セーフエリア対応（ノッチ / Dynamic Island / ホームインジケータ） */
+    .pt-safe {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .pb-safe {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+    .bottom-fab-safe {
+      bottom: calc(5.2rem + env(safe-area-inset-bottom));
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex justify-center">
+
+  <!-- アプリコンテナ（モバイルファースト・中央寄せ） -->
+  <div id="app" class="relative w-full max-w-md bg-slate-50 min-h-screen shadow-xl flex flex-col overflow-x-hidden">
+
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 pb-3 pt-safe flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-slate-800 leading-none">カロフォト</h1>
+          <p id="header-subtitle" class="text-[10px] font-medium text-emerald-600 mt-1">毎日の食事を写真でかんたん記録</p>
+        </div>
+      </div>
+      <!-- 保存ステータスバッジ -->
+      <div id="sync-status" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-[11px] font-semibold text-emerald-700">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        <span>端末保存</span>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ領域 -->
+    <main class="flex-1 px-4 pt-4 pb-28 overflow-y-auto">
+
+      <!-- ===================== タブ1: ホーム（今日のダッシュボード） ===================== -->
+      <section id="view-home" class="space-y-4 animate-fade-in">
+        <!-- 日付切り替えバー -->
+        <div class="bg-white rounded-2xl p-2 shadow-sm border border-slate-100 flex items-center justify-between">
+          <button id="btn-prev-day" class="p-2.5 rounded-xl hover:bg-slate-100 active:bg-slate-200 transition text-slate-600" aria-label="前日">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button id="btn-today" class="flex flex-col items-center px-3 py-1 rounded-xl hover:bg-slate-50 transition" title="今日に戻る">
+            <span id="current-date-label" class="text-sm font-bold text-slate-800">今日</span>
+            <span id="current-date-sub" class="text-[11px] font-medium text-slate-400"></span>
+          </button>
+          <button id="btn-next-day" class="p-2.5 rounded-xl hover:bg-slate-100 active:bg-slate-200 transition text-slate-600" aria-label="翌日">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <!-- カロリー＆PFCサマリーカード -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-700">1日のエネルギーバランス</h2>
+            <span id="home-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">良好</span>
+          </div>
+
+          <!-- ドーナツチャート + 数値 -->
+          <div class="flex items-center gap-5">
+            <div class="relative w-32 h-32 flex-shrink-0">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#f1f5f9" stroke-width="12" />
+                <circle id="calorie-donut-ring" class="donut-ring" cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="calorie-remaining-label" class="text-[10px] font-semibold text-slate-400">残り</span>
+                <span id="calorie-remaining-val" class="text-2xl font-extrabold text-slate-800 tracking-tight leading-none mt-0.5">1,800</span>
+                <span class="text-[10px] font-medium text-slate-400 mt-0.5">kcal</span>
+              </div>
+            </div>
+
+            <div class="flex-1 space-y-2.5">
+              <div class="bg-slate-50 rounded-2xl p-3 flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">摂取済み</span>
+                <span class="text-sm font-extrabold text-slate-800"><span id="calorie-consumed-val">0</span> <span class="text-[10px] font-normal text-slate-400">kcal</span></span>
+              </div>
+              <div class="bg-slate-50 rounded-2xl p-3 flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">目標値</span>
+                <span class="text-sm font-bold text-emerald-700"><span id="calorie-goal-val">1,800</span> <span class="text-[10px] font-normal text-slate-400">kcal</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- PFC 個別プログレスバー -->
+          <div class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-slate-100">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-slate-700">P タンパク質</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-p" class="progress-fill h-full bg-emerald-500 rounded-full" style="width: 0%"></div>
+              </div>
+              <div class="text-[11px] font-semibold text-slate-600">
+                <span id="val-p" class="text-slate-800 font-bold">0</span><span class="text-slate-400"> / <span id="goal-p">110</span>g</span>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-slate-700">F 脂質</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-f" class="progress-fill h-full bg-amber-400 rounded-full" style="width: 0%"></div>
+              </div>
+              <div class="text-[11px] font-semibold text-slate-600">
+                <span id="val-f" class="text-slate-800 font-bold">0</span><span class="text-slate-400"> / <span id="goal-f">45</span>g</span>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-slate-700">C 炭水化物</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-c" class="progress-fill h-full bg-sky-500 rounded-full" style="width: 0%"></div>
+              </div>
+              <div class="text-[11px] font-semibold text-slate-600">
+                <span id="val-c" class="text-slate-800 font-bold">0</span><span class="text-slate-400"> / <span id="goal-c">225</span>g</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 今日の食事タイムライン -->
+        <div class="space-y-3" id="meal-timeline-container"></div>
+      </section>
+
+      <!-- ===================== タブ2: 履歴・ギャラリー ===================== -->
+      <section id="view-history" class="hidden space-y-4 animate-fade-in">
+        <!-- 直近7日間のカロリー推移グラフ -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">直近7日間のカロリー推移</h2>
+              <p class="text-[11px] text-slate-400">点線が1日の目標ラインです</p>
+            </div>
+            <span id="history-goal-label" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">目標 1,800</span>
+          </div>
+          <div id="weekly-chart" class="relative h-44 pt-4 pb-1 flex items-end justify-between gap-2"></div>
+          <div class="flex items-center justify-center gap-4 mt-3 pt-3 border-t border-slate-100 text-[11px] font-medium text-slate-500">
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>目標内</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-400"></span>オーバー</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200"></span>記録なし</div>
+          </div>
+        </div>
+
+        <!-- 表示切り替えタブ（写真グリッド / 日付別リスト） -->
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">記録ギャラリー</h2>
+          <div class="bg-slate-200/70 p-1 rounded-xl flex items-center text-xs font-bold">
+            <button id="btn-view-grid" class="px-3 py-1.5 rounded-lg bg-white text-slate-800 shadow-sm transition">写真</button>
+            <button id="btn-view-list" class="px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-700 transition">日付別</button>
+          </div>
+        </div>
+
+        <div id="history-grid-container" class="grid grid-cols-3 gap-2"></div>
+        <div id="history-list-container" class="hidden space-y-3"></div>
+      </section>
+
+      <!-- ===================== タブ3: 設定 ===================== -->
+      <section id="view-settings" class="hidden space-y-4 animate-fade-in">
+        <!-- 目標設定 -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <h2 class="text-base font-bold text-slate-800 mb-1">1日の目標設定</h2>
+          <p class="text-xs text-slate-400 mb-4">データはこのスマホごとに個別保存されるため、ご家族で同じURLを使っても混ざりません。</p>
+
+          <!-- ワンタッププリセット -->
+          <div class="mb-4">
+            <p class="text-[11px] font-bold text-slate-500 mb-2">かんたんプリセット</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-preset="1500,90,42,190,毎日の健康・引き締め管理" class="preset-btn px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-200 text-[11px] font-bold text-slate-700 transition">
+                ゆる減量<br><span class="text-emerald-600">1,500kcal</span>
+              </button>
+              <button type="button" data-preset="1800,110,45,225,体脂肪25% → 15% 減量トラッカー" class="preset-btn px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-200 text-[11px] font-bold text-slate-700 transition">
+                しっかり減量<br><span class="text-emerald-600">1,800kcal</span>
+              </button>
+              <button type="button" data-preset="2000,100,55,275,毎日の食事を写真でかんたん記録" class="preset-btn px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-200 text-[11px] font-bold text-slate-700 transition">
+                維持・健康<br><span class="text-emerald-600">2,000kcal</span>
+              </button>
+            </div>
+          </div>
+
+          <form id="settings-form" class="space-y-4">
+            <div>
+              <label for="input-subtitle" class="block text-xs font-bold text-slate-700 mb-1.5">ヘッダーのサブタイトル（目標メモ）</label>
+              <input id="input-subtitle" type="text" maxlength="40" placeholder="例：毎日の食事を写真でかんたん記録"
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+            </div>
+
+            <div>
+              <label for="input-goal-cal" class="block text-xs font-bold text-slate-700 mb-1.5">目標摂取カロリー (kcal)</label>
+              <div class="relative">
+                <input id="input-goal-cal" type="number" min="800" max="6000" step="10" required
+                  class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-base font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">kcal</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label for="input-goal-p" class="block text-xs font-bold text-emerald-700 mb-1.5">P タンパク質</label>
+                <div class="relative">
+                  <input id="input-goal-p" type="number" min="0" max="400" step="1" required
+                    class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">g</span>
+                </div>
+                <p id="ratio-p" class="text-[11px] font-semibold text-emerald-600 mt-1 text-center">0%</p>
+              </div>
+              <div>
+                <label for="input-goal-f" class="block text-xs font-bold text-amber-600 mb-1.5">F 脂質</label>
+                <div class="relative">
+                  <input id="input-goal-f" type="number" min="0" max="300" step="1" required
+                    class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition" />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">g</span>
+                </div>
+                <p id="ratio-f" class="text-[11px] font-semibold text-amber-600 mt-1 text-center">0%</p>
+              </div>
+              <div>
+                <label for="input-goal-c" class="block text-xs font-bold text-sky-600 mb-1.5">C 炭水化物</label>
+                <div class="relative">
+                  <input id="input-goal-c" type="number" min="0" max="800" step="1" required
+                    class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition" />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">g</span>
+                </div>
+                <p id="ratio-c" class="text-[11px] font-semibold text-sky-600 mt-1 text-center">0%</p>
+              </div>
+            </div>
+
+            <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-3.5 flex items-center justify-between">
+              <div>
+                <p class="text-[11px] font-bold text-emerald-800">PFCから自動計算された合計</p>
+                <p class="text-[10px] text-emerald-600 mt-0.5">P×4 + F×9 + C×4 kcal</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="calc-pfc-cal" class="text-base font-extrabold text-emerald-700">1,745</span>
+                <span class="text-[11px] font-semibold text-emerald-600">kcal</span>
+                <button type="button" id="btn-apply-pfc-cal" class="ml-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 active:scale-95 transition">
+                  反映
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" id="btn-save-goals" class="w-full py-3 rounded-2xl bg-emerald-600 text-white text-sm font-bold shadow-sm hover:bg-emerald-700 active:scale-95 transition">
+              目標を保存する
+            </button>
+          </form>
+        </div>
+
+        <!-- AI写真解析設定（任意） -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">AI写真解析（任意）</h3>
+            <span id="ai-key-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">未設定</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Gemini APIキーを登録すると、写真から料理名・カロリー・PFCを自動推定します。キーは<strong>このスマホ内だけ</strong>に保存され、外部公開されません（未設定でも手動入力で使えます）。
+          </p>
+          <div class="flex gap-2">
+            <input id="input-gemini-key" type="password" placeholder="AIza...（Gemini APIキー）"
+              class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+            <button type="button" id="btn-save-api-key" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-900 active:scale-95 transition whitespace-nowrap">
+              保存
+            </button>
+          </div>
+          <button type="button" id="btn-clear-api-key" class="hidden text-[11px] font-semibold text-rose-500 hover:text-rose-600">
+            保存したAPIキーを削除する
+          </button>
+        </div>
+
+        <!-- データ管理（バックアップ・復元） -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+          <h3 class="text-sm font-bold text-slate-800">データ管理・バックアップ</h3>
+          <p id="storage-info" class="text-[11px] text-slate-500">保存件数: 0件</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btn-export-data" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+              JSON書き出し
+            </button>
+            <label class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 text-center cursor-pointer transition">
+              JSON読み込み
+              <input id="input-import-data" type="file" accept="application/json" class="hidden" />
+            </label>
+          </div>
+          <button type="button" id="btn-clear-all" class="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-50 text-xs font-bold text-rose-600 transition">
+            すべての食事記録を削除する
+          </button>
+        </div>
+
+        <!-- スマホにアプリとして追加する方法 -->
+        <div class="bg-emerald-50/70 rounded-3xl p-5 border border-emerald-100 space-y-3">
+          <h3 class="text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+            <span>📲</span> スマホのホーム画面に追加する方法
+          </h3>
+          <p class="text-[11px] text-emerald-800 leading-relaxed">
+            追加すると、通常のアプリのようにアイコンからフルスクリーンで素早く開けます。
+          </p>
+          <div class="space-y-2">
+            <div class="bg-white/90 rounded-2xl p-3 border border-emerald-100/80">
+              <p class="text-xs font-bold text-slate-800 mb-0.5">iPhone（Safari）</p>
+              <p class="text-[11px] text-slate-600 leading-relaxed">
+                画面下の<strong>共有ボタン（□に↑）</strong>をタップ → <strong>「ホーム画面に追加」</strong> → 右上の「追加」
+              </p>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-3 border border-emerald-100/80">
+              <p class="text-xs font-bold text-slate-800 mb-0.5">Android（Chrome）</p>
+              <p class="text-[11px] text-slate-600 leading-relaxed">
+                画面右上の<strong>メニュー（︙）</strong>をタップ → <strong>「ホーム画面に追加」</strong>または<strong>「アプリをインストール」</strong>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- フローティングアクションボタン（＋ 食事を写真で記録） -->
+    <div id="fab-wrapper" class="fixed bottom-fab-safe left-1/2 -translate-x-1/2 z-30 pointer-events-none w-full max-w-md px-4 flex justify-end">
+      <button id="btn-open-modal" class="pointer-events-auto flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-sm px-5 min-h-[48px] rounded-full shadow-lg shadow-emerald-600/30 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+        </svg>
+        <span>食事を記録</span>
+      </button>
+    </div>
+
+    <!-- 下部ナビゲーションバー -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200/80 z-30 px-2 pt-2 pb-safe">
+      <div class="grid grid-cols-3 gap-1">
+        <button data-tab="home" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-600 font-bold transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          </svg>
+          <span class="text-[11px]">ホーム</span>
+        </button>
+        <button data-tab="history" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 font-medium hover:text-slate-600 transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+          </svg>
+          <span class="text-[11px]">履歴</span>
+        </button>
+        <button data-tab="settings" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 font-medium hover:text-slate-600 transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span class="text-[11px]">設定</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ===================== モーダル: 食事の追加・編集 ===================== -->
+    <div id="meal-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50 backdrop-blur-[2px]">
+      <div class="animate-slide-up w-full max-w-md bg-white rounded-t-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+          <h2 id="modal-title" class="text-base font-extrabold text-slate-800">食事を記録</h2>
+          <button type="button" id="btn-close-modal" class="p-2 -mr-2 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition" aria-label="閉じる">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <form id="meal-form" class="flex-1 overflow-y-auto px-5 py-4 pb-safe space-y-4">
+          <input type="hidden" id="edit-meal-id" value="" />
+
+          <!-- 写真選択領域 -->
+          <div>
+            <div id="drop-zone" class="relative border-2 border-dashed border-slate-200 hover:border-emerald-400 rounded-2xl bg-slate-50 p-4 text-center transition overflow-hidden">
+              <input type="file" id="meal-camera-input" accept="image/*" capture="environment" class="hidden" />
+              <input type="file" id="meal-photo-input" accept="image/*" class="hidden" />
+
+              <div id="photo-placeholder" class="py-1 flex flex-col items-center">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-2">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                </div>
+                <p id="photo-hint-text" class="text-[11px] font-bold text-slate-600 mb-3">写真を撮るかアルバムから選択</p>
+                <div class="grid grid-cols-2 gap-2.5 w-full">
+                  <button type="button" id="btn-open-camera" class="min-h-[44px] px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                      <circle cx="12" cy="13" r="3"/>
+                    </svg>
+                    <span>カメラで撮影</span>
+                  </button>
+                  <button type="button" id="btn-open-library" class="min-h-[44px] px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 active:scale-95 border border-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span>アルバム選択</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="photo-preview-wrap" class="hidden relative">
+                <img id="photo-preview-img" src="" alt="食事写真プレビュー" class="w-full h-44 object-cover rounded-xl" />
+                <button type="button" id="btn-remove-photo" class="absolute top-2 right-2 bg-slate-900/75 text-white p-1.5 rounded-full hover:bg-slate-900 transition" aria-label="写真を削除">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <!-- AI解析中オーバーレイ -->
+              <div id="ai-analyzing-overlay" class="hidden absolute inset-0 bg-white/90 flex flex-col items-center justify-center rounded-2xl">
+                <svg class="w-8 h-8 animate-spin text-emerald-600 mb-2" viewBox="0 0 24 24" fill="none">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <p class="text-xs font-bold text-emerald-700">AIが食事内容を解析中...</p>
+                <p class="text-[10px] text-slate-500 mt-0.5">料理名・カロリー・PFCを推定しています</p>
+              </div>
+            </div>
+
+            <div id="ai-action-row" class="hidden mt-2 flex items-center justify-between gap-2">
+              <button type="button" id="btn-retry-ai" class="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-emerald-50 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                AIで推定する
+              </button>
+              <span class="text-[10px] text-slate-400">数値は下で修正できます</span>
+            </div>
+          </div>
+
+          <!-- AIアドバイス枠 -->
+          <div id="ai-advice-box" class="hidden bg-emerald-50 border border-emerald-100 rounded-2xl p-3 flex items-start gap-2.5">
+            <span class="text-base leading-none mt-0.5">✨</span>
+            <div class="flex-1">
+              <p class="text-[10px] font-bold text-emerald-700 mb-0.5">AIひとことメモ</p>
+              <p id="ai-advice-text" class="text-xs text-emerald-900 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- 日付＆区分 -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="meal-date" class="block text-xs font-bold text-slate-700 mb-1">日付</label>
+              <input id="meal-date" type="date" required
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+            </div>
+            <div>
+              <label for="meal-category" class="block text-xs font-bold text-slate-700 mb-1">食事区分</label>
+              <select id="meal-category" required
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                <option value="breakfast">🌅 朝食</option>
+                <option value="lunch">☀️ 昼食</option>
+                <option value="dinner">🌙 夕食</option>
+                <option value="snack">🍎 間食</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 料理名 -->
+          <div>
+            <label for="meal-name" class="block text-xs font-bold text-slate-700 mb-1">料理名・メニュー内容 <span class="text-rose-500">*</span></label>
+            <input id="meal-name" type="text" required placeholder="例：鶏むね肉のグリル定食（ご飯少なめ）"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+          </div>
+
+          <!-- カロリー -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="meal-calories" class="block text-xs font-bold text-slate-700">カロリー (kcal) <span class="text-rose-500">*</span></label>
+              <button type="button" id="btn-calc-meal-cal" class="text-[10px] font-bold text-emerald-600 hover:underline">PFCから自動計算</button>
+            </div>
+            <div class="relative">
+              <input id="meal-calories" type="number" min="0" max="5000" step="1" required placeholder="0"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">kcal</span>
+            </div>
+          </div>
+
+          <!-- PFC -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="meal-p" class="block text-[11px] font-bold text-emerald-700 mb-1">P (g)</label>
+              <input id="meal-p" type="number" min="0" max="300" step="0.1" placeholder="0"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+            </div>
+            <div>
+              <label for="meal-f" class="block text-[11px] font-bold text-amber-600 mb-1">F (g)</label>
+              <input id="meal-f" type="number" min="0" max="300" step="0.1" placeholder="0"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition" />
+            </div>
+            <div>
+              <label for="meal-c" class="block text-[11px] font-bold text-sky-600 mb-1">C (g)</label>
+              <input id="meal-c" type="number" min="0" max="600" step="0.1" placeholder="0"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition" />
+            </div>
+          </div>
+
+          <!-- メモ -->
+          <div>
+            <label for="meal-memo" class="block text-xs font-bold text-slate-700 mb-1">メモ（任意）</label>
+            <textarea id="meal-memo" rows="2" placeholder="例：ご飯は半分残した、ドレッシング別添え"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition resize-none"></textarea>
+          </div>
+
+          <!-- アクションボタン -->
+          <div class="flex gap-2 pt-2">
+            <button type="button" id="btn-delete-meal" class="hidden px-4 py-3 rounded-2xl border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-50 active:scale-95 transition">
+              削除
+            </button>
+            <button type="submit" id="btn-save-meal" class="flex-1 py-3 rounded-2xl bg-emerald-600 text-white text-sm font-bold shadow-sm hover:bg-emerald-700 active:scale-95 transition">
+              保存する
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] hidden max-w-[90%] px-4 py-2.5 rounded-2xl bg-slate-900/90 text-white text-xs font-bold shadow-lg text-center"></div>
+
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEYS = {
+        meals: 'calophoto_meals_v1',
+        goals: 'calophoto_goals_v1',
+        apiKey: 'calophoto_gemini_api_key_v1'
+      };
+
+      const DEFAULT_GOALS = {
+        calories: 1800,
+        p: 110,
+        f: 45,
+        c: 225,
+        subtitle: '毎日の食事を写真でかんたん記録'
+      };
+
+      const CATEGORIES = [
+        { key: 'breakfast', label: '朝食', icon: '🌅' },
+        { key: 'lunch', label: '昼食', icon: '☀️' },
+        { key: 'dinner', label: '夕食', icon: '🌙' },
+        { key: 'snack', label: '間食', icon: '🍎' }
+      ];
+
+      const DONUT_CIRCUMFERENCE = 2 * Math.PI * 50; // 314.159...
+
+      // アプリ状態
+      let meals = [];
+      let goals = { ...DEFAULT_GOALS };
+      let currentDate = formatDate(new Date());
+      let currentTab = 'home';
+      let historyMode = 'grid';
+      let currentPhotoDataUrl = '';
+      let currentAdvice = '';
+
+      // DOMヘルパー
+      const $ = (id) => document.getElementById(id);
+
+      function formatDate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseDateStr(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function formatJapaneseDate(str) {
+        const d = parseDateStr(str);
+        const w = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+        return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日(${w})`;
+      }
+
+      function getRelativeDateLabel(str) {
+        const todayStr = formatDate(new Date());
+        if (str === todayStr) return '今日';
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        if (str === formatDate(yesterday)) return '昨日';
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        if (str === formatDate(tomorrow)) return '明日';
+        const d = parseDateStr(str);
+        return `${d.getMonth() + 1}/${d.getDate()}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg, isError = false) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.className = `fixed top-16 left-1/2 -translate-x-1/2 z-[60] max-w-[90%] px-4 py-2.5 rounded-2xl text-white text-xs font-bold shadow-lg text-center ${isError ? 'bg-rose-600' : 'bg-slate-900/90'}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+      }
+
+      // ストレージ読み書き
+      function loadData() {
+        try {
+          const savedMeals = localStorage.getItem(STORAGE_KEYS.meals);
+          meals = savedMeals ? JSON.parse(savedMeals) : [];
+          if (!Array.isArray(meals)) meals = [];
+        } catch {
+          meals = [];
+        }
+        try {
+          const savedGoals = localStorage.getItem(STORAGE_KEYS.goals);
+          goals = savedGoals ? { ...DEFAULT_GOALS, ...JSON.parse(savedGoals) } : { ...DEFAULT_GOALS };
+        } catch {
+          goals = { ...DEFAULT_GOALS };
+        }
+      }
+
+      function saveMeals() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.meals, JSON.stringify(meals));
+          return true;
+        } catch (e) {
+          showToast('保存容量がいっぱいです。設定画面からバックアップ後に古い写真を削除してください。', true);
+          return false;
+        }
+      }
+
+      function saveGoals() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.goals, JSON.stringify(goals));
+          return true;
+        } catch {
+          showToast('目標の保存に失敗しました。', true);
+          return false;
+        }
+      }
+
+      function getApiKey() {
+        return (localStorage.getItem(STORAGE_KEYS.apiKey) || '').trim();
+      }
+
+      // 画像圧縮（スマホ写真をlocalStorageに収まりやすくリサイズ）
+      function compressImage(file, maxWidth = 800, quality = 0.68) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('画像の処理に失敗しました'));
+            img.onload = () => {
+              let { width, height } = img;
+              if (width > maxWidth) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // Gemini APIで写真解析（APIキー設定時のみ動作）
+      async function analyzePhotoWithAI(dataUrl) {
+        const apiKey = getApiKey();
+        if (!apiKey) {
+          showToast('写真を追加しました（AI推定は設定画面でAPIキー登録後に使えます）');
+          return;
+        }
+        const base64Data = dataUrl.split(',')[1];
+        if (!base64Data) return;
+
+        $('ai-analyzing-overlay').classList.remove('hidden');
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const prompt = [
+            'この食事の写真を見て、一般的な1人前の料理名・総カロリー(kcal)・タンパク質P(g)・脂質F(g)・炭水化物C(g)・短いひとことアドバイス(40文字以内)を推定してください。',
+            '必ず次のJSON形式のみで返してください: {"name":"料理名","calories":500,"p":25,"f":15,"c":60,"advice":"アドバイス"}'
+          ].join('\n');
+
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+                ]
+              }],
+              generationConfig: {
+                response_mime_type: 'application/json'
+              }
+            })
+          });
+
+          if (!res.ok) {
+            throw new Error(`APIエラー (${res.status})`);
+          }
+          const json = await res.json();
+          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = text.replace(/```json\s*|```/g, '').trim();
+          const parsed = JSON.parse(cleaned);
+
+          if (parsed.name) $('meal-name').value = parsed.name;
+          if (Number.isFinite(Number(parsed.calories))) $('meal-calories').value = Math.round(Number(parsed.calories));
+          if (Number.isFinite(Number(parsed.p))) $('meal-p').value = Math.round(Number(parsed.p) * 10) / 10;
+          if (Number.isFinite(Number(parsed.f))) $('meal-f').value = Math.round(Number(parsed.f) * 10) / 10;
+          if (Number.isFinite(Number(parsed.c))) $('meal-c').value = Math.round(Number(parsed.c) * 10) / 10;
+          if (parsed.advice) {
+            currentAdvice = parsed.advice;
+            $('ai-advice-text').textContent = parsed.advice;
+            $('ai-advice-box').classList.remove('hidden');
+          }
+          showToast('AIで栄養素を推定しました');
+        } catch (err) {
+          showToast('AI解析に失敗しました。APIキーを確認するか手入力してください。', true);
+        } finally {
+          $('ai-analyzing-overlay').classList.add('hidden');
+        }
+      }
+
+      // 描画: ヘッダー
+      function renderHeader() {
+        $('header-subtitle').textContent = goals.subtitle || DEFAULT_GOALS.subtitle;
+      }
+
+      // 描画: ホーム
+      function renderHome() {
+        $('current-date-label').textContent = getRelativeDateLabel(currentDate);
+        $('current-date-sub').textContent = formatJapaneseDate(currentDate);
+
+        const dayMeals = meals.filter((m) => m.date === currentDate);
+        const totalCal = Math.round(dayMeals.reduce((s, m) => s + (Number(m.calories) || 0), 0));
+        const totalP = Math.round(dayMeals.reduce((s, m) => s + (Number(m.p) || 0), 0) * 10) / 10;
+        const totalF = Math.round(dayMeals.reduce((s, m) => s + (Number(m.f) || 0), 0) * 10) / 10;
+        const totalC = Math.round(dayMeals.reduce((s, m) => s + (Number(m.c) || 0), 0) * 10) / 10;
+
+        const diff = goals.calories - totalCal;
+        const isOver = diff < 0;
+
+        $('calorie-consumed-val').textContent = totalCal.toLocaleString();
+        $('calorie-goal-val').textContent = Number(goals.calories).toLocaleString();
+        $('calorie-remaining-label').textContent = isOver ? 'オーバー' : '残り';
+        $('calorie-remaining-val').textContent = Math.abs(diff).toLocaleString();
+
+        const ratio = goals.calories > 0 ? Math.min(1, totalCal / goals.calories) : 0;
+        const ring = $('calorie-donut-ring');
+        ring.style.strokeDashoffset = String(DONUT_CIRCUMFERENCE * (1 - ratio));
+        ring.style.stroke = isOver ? '#fb7185' : '#10b981';
+
+        const badge = $('home-status-badge');
+        if (totalCal === 0) {
+          badge.textContent = '記録待ち';
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500';
+        } else if (isOver) {
+          badge.textContent = 'カロリー超過';
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600';
+        } else {
+          badge.textContent = '良好';
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+        }
+
+        // PFC bars
+        $('val-p').textContent = totalP;
+        $('goal-p').textContent = goals.p;
+        $('bar-p').style.width = `${goals.p > 0 ? Math.min(100, (totalP / goals.p) * 100) : 0}%`;
+
+        $('val-f').textContent = totalF;
+        $('goal-f').textContent = goals.f;
+        $('bar-f').style.width = `${goals.f > 0 ? Math.min(100, (totalF / goals.f) * 100) : 0}%`;
+
+        $('val-c').textContent = totalC;
+        $('goal-c').textContent = goals.c;
+        $('bar-c').style.width = `${goals.c > 0 ? Math.min(100, (totalC / goals.c) * 100) : 0}%`;
+
+        // 食事タイムライン
+        const container = $('meal-timeline-container');
+        container.innerHTML = CATEGORIES.map((cat) => {
+          const items = dayMeals.filter((m) => m.category === cat.key);
+          const catCal = Math.round(items.reduce((s, m) => s + (Number(m.calories) || 0), 0));
+          const cardsHtml = items.length === 0
+            ? `<button type="button" data-add-cat="${cat.key}" class="w-full py-3 rounded-2xl border border-dashed border-slate-200 text-[11px] font-semibold text-slate-400 hover:border-emerald-300 hover:text-emerald-600 transition">＋ ${cat.label}を記録する</button>`
+            : items.map((m) => `
+              <button type="button" data-edit-id="${escapeHtml(m.id)}" class="w-full text-left flex items-center gap-3 p-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100/80 active:scale-[0.99] transition">
+                ${m.photo
+                  ? `<img src="${m.photo}" alt="${escapeHtml(m.name)}" class="w-14 h-14 rounded-xl object-cover flex-shrink-0 border border-slate-200/70" />`
+                  : `<div class="w-14 h-14 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl flex-shrink-0">${cat.icon}</div>`
+                }
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(m.name)}</p>
+                  <p class="text-[11px] font-medium text-slate-500 mt-0.5">
+                    P ${Number(m.p) || 0}g ・ F ${Number(m.f) || 0}g ・ C ${Number(m.c) || 0}g
+                  </p>
+                </div>
+                <div class="text-right flex-shrink-0 pr-1">
+                  <p class="text-sm font-extrabold text-slate-800">${Math.round(Number(m.calories) || 0).toLocaleString()}</p>
+                  <p class="text-[10px] text-slate-400 font-medium">kcal</p>
+                </div>
+              </button>
+            `).join('');
+
+          return `
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-base">${cat.icon}</span>
+                  <h3 class="text-sm font-bold text-slate-800">${cat.label}</h3>
+                  ${catCal > 0 ? `<span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${catCal.toLocaleString()} kcal</span>` : ''}
+                </div>
+                <button type="button" data-add-cat="${cat.key}" class="text-xs font-bold text-emerald-600 hover:bg-emerald-50 px-2.5 py-1 rounded-lg transition">＋ 追加</button>
+              </div>
+              <div class="space-y-2">${cardsHtml}</div>
+            </div>
+          `;
+        }).join('');
+
+        // イベント付与
+        container.querySelectorAll('[data-add-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => openModal(null, btn.dataset.addCat));
+        });
+        container.querySelectorAll('[data-edit-id]').forEach((btn) => {
+          btn.addEventListener('click', () => openModal(btn.dataset.editId));
+        });
+      }
+
+      // 描画: 履歴
+      function renderHistory() {
+        $('history-goal-label').textContent = `目標 ${Number(goals.calories).toLocaleString()}`;
+
+        // 直近7日
+        const days = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const dateStr = formatDate(d);
+          const total = Math.round(
+            meals.filter((m) => m.date === dateStr).reduce((s, m) => s + (Number(m.calories) || 0), 0)
+          );
+          days.push({
+            dateStr,
+            label: `${d.getMonth() + 1}/${d.getDate()}`,
+            total
+          });
+        }
+
+        const maxVal = Math.max(goals.calories * 1.25, ...days.map((d) => d.total), 1000);
+        const goalPct = Math.min(100, (goals.calories / maxVal) * 100);
+
+        const chart = $('weekly-chart');
+        chart.innerHTML = `
+          <div class="absolute left-0 right-0 border-t-2 border-dashed border-emerald-400/80 pointer-events-none" style="bottom: calc(1.5rem + ${goalPct}% * 0.78)"></div>
+          ${days.map((d) => {
+            const pct = d.total > 0 ? Math.max(6, Math.min(100, (d.total / maxVal) * 100)) : 4;
+            const color = d.total === 0 ? 'bg-slate-200' : (d.total > goals.calories ? 'bg-rose-400' : 'bg-emerald-500');
+            return `
+              <div class="flex-1 flex flex-col items-center h-full justify-end">
+                <span class="text-[9px] font-bold text-slate-500 mb-1">${d.total > 0 ? d.total : ''}</span>
+                <div class="w-full max-w-[30px] rounded-t-lg ${color} transition-all duration-300" style="height: calc(${pct}% * 0.78)"></div>
+                <span class="text-[10px] font-semibold text-slate-400 mt-1.5">${d.label}</span>
+              </div>
+            `;
+          }).join('')}
+        `;
+
+        const sortedMeals = [...meals].sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+
+        // 写真グリッド
+        const grid = $('history-grid-container');
+        const photoMeals = sortedMeals.filter((m) => m.photo);
+        if (photoMeals.length === 0) {
+          grid.innerHTML = `<div class="col-span-3 bg-white rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-100">まだ写真の記録がありません。<br>右下の「＋ 食事を記録」から追加してください。</div>`;
+        } else {
+          grid.innerHTML = photoMeals.map((m) => `
+            <button type="button" data-edit-id="${escapeHtml(m.id)}" class="relative aspect-square rounded-2xl overflow-hidden bg-slate-200 border border-slate-100 active:scale-95 transition">
+              <img src="${m.photo}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover" />
+              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-1.5 text-left">
+                <p class="text-[10px] font-bold text-white leading-tight truncate">${Math.round(Number(m.calories) || 0)} kcal</p>
+                <p class="text-[9px] text-white/80 leading-tight">${escapeHtml(m.date.slice(5))}</p>
+              </div>
+            </button>
+          `).join('');
+          grid.querySelectorAll('[data-edit-id]').forEach((b) => {
+            b.addEventListener('click', () => openModal(b.dataset.editId));
+          });
+        }
+
+        // 日付別リスト
+        const list = $('history-list-container');
+        const grouped = {};
+        sortedMeals.forEach((m) => {
+          if (!grouped[m.date]) grouped[m.date] = [];
+          grouped[m.date].push(m);
+        });
+        const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+        if (dates.length === 0) {
+          list.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-100">まだ食事記録がありません。</div>`;
+        } else {
+          list.innerHTML = dates.map((dt) => {
+            const items = grouped[dt];
+            const sum = Math.round(items.reduce((s, m) => s + (Number(m.calories) || 0), 0));
+            const over = sum > goals.calories;
+            return `
+              <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2">
+                <div class="flex items-center justify-between pb-1 border-b border-slate-100">
+                  <span class="text-xs font-bold text-slate-700">${formatJapaneseDate(dt)}</span>
+                  <span class="text-xs font-extrabold ${over ? 'text-rose-600' : 'text-emerald-700'}">${sum.toLocaleString()} kcal</span>
+                </div>
+                ${items.map((m) => {
+                  const cat = CATEGORIES.find((c) => c.key === m.category) || CATEGORIES[0];
+                  return `
+                    <button type="button" data-edit-id="${escapeHtml(m.id)}" class="w-full text-left flex items-center gap-2.5 py-1.5 hover:bg-slate-50 rounded-xl px-1 transition">
+                      <span class="text-sm">${cat.icon}</span>
+                      <span class="flex-1 text-xs font-bold text-slate-700 truncate">${escapeHtml(m.name)}</span>
+                      <span class="text-xs font-bold text-slate-500">${Math.round(Number(m.calories) || 0)} kcal</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          }).join('');
+          list.querySelectorAll('[data-edit-id]').forEach((b) => {
+            b.addEventListener('click', () => openModal(b.dataset.editId));
+          });
+        }
+      }
+
+      // 描画: 設定
+      function updateSettingsCalc() {
+        const p = Number($('input-goal-p').value) || 0;
+        const f = Number($('input-goal-f').value) || 0;
+        const c = Number($('input-goal-c').value) || 0;
+        const pCal = p * 4;
+        const fCal = f * 9;
+        const cCal = c * 4;
+        const sum = Math.round(pCal + fCal + cCal);
+        $('calc-pfc-cal').textContent = sum.toLocaleString();
+        const denom = sum > 0 ? sum : 1;
+        $('ratio-p').textContent = `${Math.round((pCal / denom) * 100)}%`;
+        $('ratio-f').textContent = `${Math.round((fCal / denom) * 100)}%`;
+        $('ratio-c').textContent = `${Math.round((cCal / denom) * 100)}%`;
+      }
+
+      function renderSettings() {
+        $('input-subtitle').value = goals.subtitle || '';
+        $('input-goal-cal').value = goals.calories;
+        $('input-goal-p').value = goals.p;
+        $('input-goal-f').value = goals.f;
+        $('input-goal-c').value = goals.c;
+        updateSettingsCalc();
+
+        const key = getApiKey();
+        $('input-gemini-key').value = key;
+        const badge = $('ai-key-badge');
+        if (key) {
+          badge.textContent = '設定済み';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+          $('btn-clear-api-key').classList.remove('hidden');
+        } else {
+          badge.textContent = '未設定';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+          $('btn-clear-api-key').classList.add('hidden');
+        }
+
+        const bytes = new Blob([localStorage.getItem(STORAGE_KEYS.meals) || '']).size;
+        const mb = (bytes / (1024 * 1024)).toFixed(2);
+        $('storage-info').textContent = `保存件数: ${meals.length}件（使用容量 約${mb} MB）`;
+      }
+
+      // タブ切替
+      function switchTab(tab) {
+        currentTab = tab;
+        ['home', 'history', 'settings'].forEach((t) => {
+          $(`view-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle('text-emerald-600', active);
+          btn.classList.toggle('font-bold', active);
+          btn.classList.toggle('text-slate-400', !active);
+          btn.classList.toggle('font-medium', !active);
+        });
+        $('fab-wrapper').classList.toggle('hidden', tab === 'settings');
+
+        if (tab === 'home') renderHome();
+        if (tab === 'history') renderHistory();
+        if (tab === 'settings') renderSettings();
+      }
+
+      // モーダル操作
+      function setPhotoPreview(dataUrl) {
+        currentPhotoDataUrl = dataUrl || '';
+        if (currentPhotoDataUrl) {
+          $('photo-preview-img').src = currentPhotoDataUrl;
+          $('photo-placeholder').classList.add('hidden');
+          $('photo-preview-wrap').classList.remove('hidden');
+          $('ai-action-row').classList.remove('hidden');
+        } else {
+          $('photo-preview-img').src = '';
+          $('photo-placeholder').classList.remove('hidden');
+          $('photo-preview-wrap').classList.add('hidden');
+          $('ai-action-row').classList.add('hidden');
+        }
+      }
+
+      function openModal(editId = null, defaultCategory = 'lunch') {
+        currentAdvice = '';
+        $('ai-advice-box').classList.add('hidden');
+        $('meal-camera-input').value = '';
+        $('meal-photo-input').value = '';
+        $('photo-hint-text').textContent = getApiKey()
+          ? '写真を選ぶとAIがカロリー・PFCを自動推定'
+          : '写真を撮るかアルバムから選択';
+
+        if (editId) {
+          const meal = meals.find((m) => m.id === editId);
+          if (!meal) return;
+          $('modal-title').textContent = '食事を編集';
+          $('edit-meal-id').value = meal.id;
+          $('meal-date').value = meal.date;
+          $('meal-category').value = meal.category;
+          $('meal-name').value = meal.name || '';
+          $('meal-calories').value = meal.calories ?? '';
+          $('meal-p').value = meal.p ?? '';
+          $('meal-f').value = meal.f ?? '';
+          $('meal-c').value = meal.c ?? '';
+          $('meal-memo').value = meal.memo || '';
+          setPhotoPreview(meal.photo || '');
+          if (meal.advice) {
+            currentAdvice = meal.advice;
+            $('ai-advice-text').textContent = meal.advice;
+            $('ai-advice-box').classList.remove('hidden');
+          }
+          $('btn-delete-meal').classList.remove('hidden');
+        } else {
+          $('modal-title').textContent = '食事を記録';
+          $('edit-meal-id').value = '';
+          $('meal-date').value = currentDate;
+          $('meal-category').value = defaultCategory;
+          $('meal-name').value = '';
+          $('meal-calories').value = '';
+          $('meal-p').value = '';
+          $('meal-f').value = '';
+          $('meal-c').value = '';
+          $('meal-memo').value = '';
+          setPhotoPreview('');
+          $('btn-delete-meal').classList.add('hidden');
+        }
+
+        const modal = $('meal-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeModal() {
+        const modal = $('meal-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      async function handleFileSelected(file) {
+        if (!file) return;
+        try {
+          const compressed = await compressImage(file);
+          setPhotoPreview(compressed);
+          if (getApiKey()) {
+            await analyzePhotoWithAI(compressed);
+          } else {
+            showToast('写真をセットしました');
+          }
+        } catch (err) {
+          showToast(err.message || '写真の読み込みに失敗しました', true);
+        }
+      }
+
+      // イベント登録
+      function bindEvents() {
+        // 日付ナビ
+        $('btn-prev-day').addEventListener('click', () => {
+          const d = parseDateStr(currentDate);
+          d.setDate(d.getDate() - 1);
+          currentDate = formatDate(d);
+          renderHome();
+        });
+        $('btn-next-day').addEventListener('click', () => {
+          const d = parseDateStr(currentDate);
+          d.setDate(d.getDate() + 1);
+          currentDate = formatDate(d);
+          renderHome();
+        });
+        $('btn-today').addEventListener('click', () => {
+          currentDate = formatDate(new Date());
+          renderHome();
+        });
+
+        // 下部タブ
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // 履歴モード切替
+        $('btn-view-grid').addEventListener('click', () => {
+          historyMode = 'grid';
+          $('history-grid-container').classList.remove('hidden');
+          $('history-list-container').classList.add('hidden');
+          $('btn-view-grid').className = 'px-3 py-1.5 rounded-lg bg-white text-slate-800 shadow-sm transition';
+          $('btn-view-list').className = 'px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-700 transition';
+        });
+        $('btn-view-list').addEventListener('click', () => {
+          historyMode = 'list';
+          $('history-grid-container').classList.add('hidden');
+          $('history-list-container').classList.remove('hidden');
+          $('btn-view-list').className = 'px-3 py-1.5 rounded-lg bg-white text-slate-800 shadow-sm transition';
+          $('btn-view-grid').className = 'px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-700 transition';
+        });
+
+        // FAB & モーダル開閉
+        $('btn-open-modal').addEventListener('click', () => {
+          const h = new Date().getHours();
+          const autoCat = h < 10 ? 'breakfast' : h < 15 ? 'lunch' : h < 21 ? 'dinner' : 'snack';
+          openModal(null, autoCat);
+        });
+        $('btn-close-modal').addEventListener('click', closeModal);
+        $('meal-modal').addEventListener('click', (e) => {
+          if (e.target === $('meal-modal')) closeModal();
+        });
+
+        // 写真ボタン
+        $('btn-open-camera').addEventListener('click', () => $('meal-camera-input').click());
+        $('btn-open-library').addEventListener('click', () => $('meal-photo-input').click());
+        $('meal-camera-input').addEventListener('change', (e) => handleFileSelected(e.target.files[0]));
+        $('meal-photo-input').addEventListener('change', (e) => handleFileSelected(e.target.files[0]));
+        $('btn-remove-photo').addEventListener('click', () => setPhotoPreview(''));
+        $('btn-retry-ai').addEventListener('click', () => {
+          if (!currentPhotoDataUrl) return;
+          if (!getApiKey()) {
+            showToast('設定画面でGemini APIキーを登録すると使えます');
+            return;
+          }
+          analyzePhotoWithAI(currentPhotoDataUrl);
+        });
+
+        // 食事フォーム内のPFC→カロリー自動計算
+        $('btn-calc-meal-cal').addEventListener('click', () => {
+          const p = Number($('meal-p').value) || 0;
+          const f = Number($('meal-f').value) || 0;
+          const c = Number($('meal-c').value) || 0;
+          $('meal-calories').value = Math.round(p * 4 + f * 9 + c * 4);
+        });
+
+        // 食事保存
+        $('meal-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = $('edit-meal-id').value;
+          const entry = {
+            id: editId || `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            date: $('meal-date').value,
+            category: $('meal-category').value,
+            name: $('meal-name').value.trim(),
+            calories: Number($('meal-calories').value) || 0,
+            p: Number($('meal-p').value) || 0,
+            f: Number($('meal-f').value) || 0,
+            c: Number($('meal-c').value) || 0,
+            memo: $('meal-memo').value.trim(),
+            photo: currentPhotoDataUrl,
+            advice: currentAdvice,
+            createdAt: new Date().toISOString()
+          };
+
+          const backup = [...meals];
+          if (editId) {
+            const idx = meals.findIndex((m) => m.id === editId);
+            if (idx >= 0) meals[idx] = entry;
+          } else {
+            meals.push(entry);
+          }
+
+          if (saveMeals()) {
+            currentDate = entry.date;
+            closeModal();
+            showToast(editId ? '食事を更新しました' : '食事を記録しました');
+            if (currentTab === 'home') renderHome();
+            if (currentTab === 'history') renderHistory();
+            if (currentTab === 'settings') renderSettings();
+          } else {
+            meals = backup;
+          }
+        });
+
+        // 食事削除
+        $('btn-delete-meal').addEventListener('click', () => {
+          const editId = $('edit-meal-id').value;
+          if (!editId) return;
+          if (!confirm('この食事記録を削除しますか？')) return;
+          meals = meals.filter((m) => m.id !== editId);
+          saveMeals();
+          closeModal();
+          showToast('削除しました');
+          if (currentTab === 'home') renderHome();
+          if (currentTab === 'history') renderHistory();
+        });
+
+        // 設定タブ
+        ['input-goal-p', 'input-goal-f', 'input-goal-c'].forEach((id) => {
+          $(id).addEventListener('input', updateSettingsCalc);
+        });
+        $('btn-apply-pfc-cal').addEventListener('click', () => {
+          const p = Number($('input-goal-p').value) || 0;
+          const f = Number($('input-goal-f').value) || 0;
+          const c = Number($('input-goal-c').value) || 0;
+          $('input-goal-cal').value = Math.round(p * 4 + f * 9 + c * 4);
+        });
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const [cal, p, f, c, sub] = btn.dataset.preset.split(',');
+            $('input-goal-cal').value = cal;
+            $('input-goal-p').value = p;
+            $('input-goal-f').value = f;
+            $('input-goal-c').value = c;
+            $('input-subtitle').value = sub;
+            updateSettingsCalc();
+            showToast('プリセットを反映しました。「目標を保存する」を押してください');
+          });
+        });
+        $('settings-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          goals = {
+            calories: Number($('input-goal-cal').value) || DEFAULT_GOALS.calories,
+            p: Number($('input-goal-p').value) || 0,
+            f: Number($('input-goal-f').value) || 0,
+            c: Number($('input-goal-c').value) || 0,
+            subtitle: $('input-subtitle').value.trim() || DEFAULT_GOALS.subtitle
+          };
+          if (saveGoals()) {
+            renderHeader();
+            showToast('目標を保存しました');
+          }
+        });
+
+        // Gemini APIキー保存・削除
+        $('btn-save-api-key').addEventListener('click', () => {
+          const key = $('input-gemini-key').value.trim();
+          localStorage.setItem(STORAGE_KEYS.apiKey, key);
+          renderSettings();
+          showToast(key ? 'APIキーをこの端末に保存しました' : 'APIキーを空にしました');
+        });
+        $('btn-clear-api-key').addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEYS.apiKey);
+          renderSettings();
+          showToast('APIキーを削除しました');
+        });
+
+        // JSONバックアップ書き出し
+        $('btn-export-data').addEventListener('click', () => {
+          const payload = { exportedAt: new Date().toISOString(), goals, meals };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `calophoto_backup_${formatDate(new Date())}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('バックアップファイルを書き出しました');
+        });
+
+        // JSONバックアップ復元
+        $('input-import-data').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              if (data.goals) goals = { ...DEFAULT_GOALS, ...data.goals };
+              if (Array.isArray(data.meals)) meals = data.meals;
+              saveGoals();
+              saveMeals();
+              renderHeader();
+              renderSettings();
+              showToast('データを復元しました');
+            } catch {
+              showToast('JSONファイルの形式が正しくありません', true);
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // 全削除
+        $('btn-clear-all').addEventListener('click', () => {
+          if (!confirm('保存されているすべての食事記録を削除します。よろしいですか？')) return;
+          meals = [];
+          saveMeals();
+          renderSettings();
+          showToast('すべての食事記録を削除しました');
+        });
+      }
+
+      // 初期化
+      loadData();
+      renderHeader();
+      renderHome();
+      bindEvents();
+    })();
+  </script>
+</body>
+</html>
